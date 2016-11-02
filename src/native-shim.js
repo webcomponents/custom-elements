@@ -61,7 +61,7 @@
 (() => {
   'use strict';
 
-  const NativeHTMLElement = HTMLElement;
+  const NativeHTMLElement = window.HTMLElement;
   const nativeDefine = window.customElements.define;
   const nativeGet = window.customElements.get;
 
@@ -107,12 +107,11 @@
     browserConstruction = false;
   };
 
-  HTMLElement.prototype = Object.create(NativeHTMLElement.prototype);
-  HTMLElement.prototype.constructor = HTMLElement;
-  HTMLElement.nativeClass = NativeHTMLElement;
+  window.HTMLElement.prototype = Object.create(NativeHTMLElement.prototype);
+  window.HTMLElement.prototype.constructor = window.HTMLElement;
 
   window.customElements.define = (tagname, elementClass) => {
-
+    const elementProto = elementClass.prototype;
     const StandInElement = class extends NativeHTMLElement {
       constructor() {
         // Call the native HTMLElement constructor, this gives us the
@@ -121,7 +120,7 @@
 
         // The prototype will be wrong up because the browser used our fake
         // class, so fix it:
-        Object.setPrototypeOf(this, elementClass.prototype);
+        Object.setPrototypeOf(this, elementProto);
 
         if (!userConstruction) {
           // Make sure that user-defined constructor bottom's out to a do-nothing
@@ -132,39 +131,19 @@
         }
         userConstruction = false;
       }
-    }
-    if ('observedAttributes' in elementClass) {
-      StandInElement.observedAttributes = elementClass.observedAttributes;
-    }
-    const elementProto = elementClass.prototype;
-    if ('connectedCallback' in elementProto) {
-      StandInElement.prototype.connectedCallback = function() {
-        elementProto.connectedCallback.call(this);
-      }
-    }
-    if ('disconnectedCallback' in elementProto) {
-      StandInElement.prototype.disconnectedCallback = function() {
-        elementProto.disconnectedCallback.call(this);
-      }
-    }
-    if ('attributeChangedCallback' in elementProto) {
-      StandInElement.prototype.attributeChangedCallback = function() {
-        elementProto.attributeChangedCallback.call(this);
-      }
-    }
-    if ('adoptedCallback' in elementProto) {
-      StandInElement.prototype.adoptedCallback = function() {
-        elementProto.adoptedCallback.call(this);
-      }
-    }
+    };
+    const standInProto = StandInElement.prototype;
+    StandInElement.observedAttributes = elementClass.observedAttributes;
+    standInProto.connectedCallback = elementProto.connectedCallback;
+    standInProto.disconnectedCallback = elementProto.disconnectedCallback;
+    standInProto.attributeChangedCallback = elementProto.attributeChangedCallback;
+    standInProto.adoptedCallback = elementProto.adoptedCallback;
 
     tagnameByConstructor.set(elementClass, tagname);
     constructorByTagname.set(tagname, elementClass);
     nativeDefine.call(window.customElements, tagname, StandInElement);
   };
 
-  window.customElements.get = function(tagname) {
-    return constructorByTagname.get(tagname);
-  };
+  window.customElements.get = (tagname) => constructorByTagname.get(tagname);
 
 })();

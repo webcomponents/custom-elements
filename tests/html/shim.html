@@ -29,7 +29,6 @@
       const el = document.createElement('es5-element-1');
       assert.instanceOf(el, ES5Element1);
       assert.instanceOf(el, HTMLElement);
-      assert.instanceOf(el, HTMLElement.nativeClass);
       assert.equal(el.tagName, 'ES5-ELEMENT-1');
     });
 
@@ -45,7 +44,6 @@
       const el = new ES5Element2();
       assert.instanceOf(el, ES5Element2);
       assert.instanceOf(el, HTMLElement);
-      assert.instanceOf(el, HTMLElement.nativeClass);
       assert.equal(el.tagName, 'ES5-ELEMENT-2');
     });
 
@@ -63,7 +61,6 @@
       const el = container.querySelector('es5-element-3');
       assert.instanceOf(el, ES5Element3);
       assert.instanceOf(el, HTMLElement);
-      assert.instanceOf(el, HTMLElement.nativeClass);
       assert.equal(el.tagName, 'ES5-ELEMENT-3');
     });
 
@@ -80,8 +77,8 @@
       ES5Element4.prototype.disconnectedCallback = function() {
         this.disconnectedCalled = true;
       };
-      ES5Element4.prototype.attributeChangedCallback = function() {
-        this.attributeChangedCalled = true;
+      ES5Element4.prototype.attributeChangedCallback = function(name, oldValue, newValue) {
+        this.attributeChangedCalled = `${name}, ${oldValue}, ${newValue}`;
       };
       ES5Element4.prototype.adoptedCallback = function() {
         this.adoptedCalled = true;
@@ -101,7 +98,7 @@
       assert(el.disconnectedCalled);
 
       el.setAttribute('test', 'good');
-      assert(el.attributeChangedCalled);
+      assert.equal(el.attributeChangedCalled, 'test, null, good');
 
       const doc = document.implementation.createHTMLDocument();
       doc.adoptNode(el);
