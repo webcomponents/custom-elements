@@ -18,41 +18,35 @@ const source = require('vinyl-source-stream');
 
 const closureCompiler = compilerPackage.gulp();
 
-function makeClosureStream(options = {}) {
-  const defaultOptions = {
-    compilation_level: 'ADVANCED',
-    warning_level: 'VERBOSE',
-    language_in: 'ECMASCRIPT6_STRICT',
-    language_out: 'ECMASCRIPT5_STRICT',
-    externs: ['externs/html5.js', 'externs/custom-elements.js'],
-    dependency_mode: 'STRICT',
-    entry_point: ['/src/custom-elements'],
-    js_output_file: 'custom-elements.min.js',
-    new_type_inf: true,
-    rewrite_polyfills: false,
-  };
-  return closureCompiler(Object.assign(defaultOptions, options));
+function createDefaultTask(closureOptions = {}) {
+  return function() {
+    const defaultClosureOptions = {
+      compilation_level: 'ADVANCED',
+      warning_level: 'VERBOSE',
+      language_in: 'ECMASCRIPT6_STRICT',
+      language_out: 'ECMASCRIPT5_STRICT',
+      externs: ['externs/html5.js', 'externs/custom-elements.js'],
+      dependency_mode: 'STRICT',
+      entry_point: ['/src/custom-elements'],
+      js_output_file: 'custom-elements.min.js',
+      new_type_inf: true,
+      rewrite_polyfills: false,
+    };
+
+    return gulp.src('./src/*.js', {base: './'})
+      .pipe(sourcemaps.init())
+      .pipe(closureCompiler(Object.assign(defaultClosureOptions, closureOptions)))
+      .pipe(sourcemaps.write('/'))
+      .pipe(gulp.dest('./'));
+  }
 }
 
-gulp.task('default', () => {
-  return gulp.src('./src/*.js', {base: './'})
-    .pipe(sourcemaps.init())
-    .pipe(makeClosureStream())
-    .pipe(sourcemaps.write('/'))
-    .pipe(gulp.dest('./'));
-});
-
-gulp.task('debug', () => {
-  return gulp.src('./src/*.js', {base: './'})
-    .pipe(sourcemaps.init())
-    .pipe(makeClosureStream({
-      compilation_level: 'SIMPLE',
-      formatting: 'PRETTY_PRINT',
-      debug: true,
-    }))
-    .pipe(sourcemaps.write('/'))
-    .pipe(gulp.dest('./'));
-});
+gulp.task('default', createDefaultTask());
+gulp.task('debug', createDefaultTask({
+  compilation_level: 'SIMPLE',
+  formatting: 'PRETTY_PRINT',
+  debug: true,
+}));
 
 gulp.task('rollup', () => {
   return rollup({
