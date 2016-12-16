@@ -33,7 +33,7 @@ function createDefaultTask(closureOptions = {}) {
       rewrite_polyfills: false,
     };
 
-    return gulp.src('./src/*.js', {base: './'})
+    return gulp.src('./src/**/*.js', {base: './'})
       .pipe(sourcemaps.init())
       .pipe(closureCompiler(Object.assign(defaultClosureOptions, closureOptions)))
       .pipe(sourcemaps.write('/'))
