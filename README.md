@@ -14,8 +14,8 @@ A polyfill for HTML Custom Elements
   2. Checkout the webcomponentsjs v1 branch
 
     ```bash
-    $ git clone https://github.com/webcomponents/webcomponentsjs.git
-    $ cd webcomponentsjs
+    $ git clone https://github.com/webcomponents/custom-elements.git
+    $ cd custom-elements
     $ npm i
     $ gulp build
     ```
@@ -23,7 +23,7 @@ A polyfill for HTML Custom Elements
   3. Run tests
 
     ```bash
-    $ wct tests/CustomElements/v1/index.html -l chrome
+    $ wct tests/index.html -l chrome
     ```
 
   4. Bower link to use in another project
@@ -31,7 +31,7 @@ A polyfill for HTML Custom Elements
     ```bash
     $ bower link
     $ cd {your project directory}
-    $ bower link webcomponentsjs
+    $ bower link custom-elements
     ```
 
 ## Differences from Spec
