@@ -138,7 +138,7 @@ let Deferred;
       /** @private {!Map<string, !CustomElementDefinition>} **/
       this._definitions = new Map();
 
-      /** @private {!Map<Function, string>} **/
+      /** @private {!Map<Function, !CustomElementDefinition>} **/
       this._constructors = new Map();
 
       /** @private {!Map<string, !Deferred>} **/
@@ -182,17 +182,11 @@ let Deferred;
         throw new TypeError('constructor must be a Constructor');
       }
 
-      // 2. If constructor is an interface object whose corresponding interface
-      //    either is HTMLElement or has HTMLElement in its set of inherited
-      //    interfaces, throw a TypeError and abort these steps.
-      //
-      // It doesn't appear possible to check this condition from script
-
-      // 3:
+      // 2:
       const nameError = checkValidCustomElementName(name);
       if (nameError) throw nameError;
 
-      // 4, 5:
+      // 3:
       // Note: we don't track being-defined names and constructors because
       // define() isn't normally reentrant. The only time user code can run
       // during define() is when getting callbacks off the prototype, which
@@ -201,25 +195,44 @@ let Deferred;
         throw new Error(`An element with name '${name}' is already defined`);
       }
 
-      // 6, 7:
+      // 4:
       if (this._constructors.has(constructor)) {
         throw new Error(`Definition failed for '${name}': ` +
             `The constructor is already used.`);
       }
 
-      // 8:
+      // 5:
       /** @type {string} */
-      const localName = name;
+      let localName = name;
 
-      // 9, 10: We do not support extends currently.
+      // 6:
+      let _extends = options ? options.extends : null;
 
-      // 11, 12, 13: Our define() isn't rentrant-safe
+      // 7:
+      if (_extends) {
+          // 7.1:
+          const extendsNameError = checkValidCustomElementName(options.extends);
+          if (!extendsNameError) {
+              throw new Error(`Cannot extend '${options.extends}': A custom element cannot extend a custom element.`);
+          }
 
-      // 14.1:
+          // 7.2:
+          const el = document.createElement(options.extends);
+          if (el instanceof window['HTMLUnknownElement']) {
+              throw new Error(`Cannot extend '${options.extends}': is not a real HTMLElement`);
+          }
+
+          // 7.3:
+          localName = _extends;
+      }
+
+      // 8, 9: Our define() isn't rentrant-safe
+
+      // 10.1:
       /** @type {Object} */
       const prototype = constructor.prototype;
 
-      // 14.2:
+      // 10.2:
       if (typeof prototype !== 'object') {
         throw new TypeError(`Definition failed for '${name}': ` +
             `constructor.prototype must be an object`);
@@ -237,23 +250,18 @@ let Deferred;
         return callback;
       }
 
-      // 3, 4:
+      // 10.3, 10.4:
       const connectedCallback = getCallback('connectedCallback');
 
-      // 5, 6:
       const disconnectedCallback = getCallback('disconnectedCallback');
 
-      // Divergence from spec: we always throw if attributeChangedCallback is
-      // not a function.
-
-      // 7, 9.1:
       const attributeChangedCallback = getCallback('attributeChangedCallback');
 
-      // 8, 9.2, 9.3:
+      // 10.5, 10.6:
       const observedAttributes =
           (attributeChangedCallback && constructor['observedAttributes']) || [];
 
-      // 15:
+      // 11:
       /** @type {CustomElementDefinition} */
       const definition = {
         name: name,
@@ -265,14 +273,14 @@ let Deferred;
         observedAttributes: observedAttributes,
       };
 
-      // 16:
-      this._definitions.set(localName, definition);
-      this._constructors.set(constructor, localName);
+      // 12:
+      this._definitions.set(name, definition);
+      this._constructors.set(constructor, definition);
 
-      // 17, 18, 19:
+      // 13, 14, 15:
       this._upgradeDoc();
 
-      // 20:
+      // 16:
       /** @type {Deferred} **/
       const deferred = this._whenDefinedMap.get(localName);
       if (deferred) {
@@ -451,6 +459,9 @@ let Deferred;
         const walker = createTreeWalker(root);
         do {
           const node = /** @type {!HTMLElement} */ (walker.currentNode);
+          if (node.getAttribute('is')) {
+            node['is'] = node.getAttribute('is');
+          }
           this._addElement(node, visitedNodes);
         } while (walker.nextNode())
       }
@@ -465,7 +476,7 @@ let Deferred;
       visitedNodes.add(element);
 
       /** @type {?CustomElementDefinition} */
-      const definition = this._definitions.get(element.localName);
+      const definition = getDefinition(this._definitions, element);
       if (definition) {
         if (!element[_upgradedProp]) {
           this._upgradeElement(element, definition, true);
@@ -562,7 +573,7 @@ let Deferred;
           const node = walker.currentNode;
           if (node[_upgradedProp] && node[_attachedProp]) {
             node[_attachedProp] = false;
-            const definition = this._definitions.get(node.localName);
+            const definition = getDefinition(this._definitions, node);
             if (definition && definition.disconnectedCallback) {
               definition.disconnectedCallback.call(node);
             }
@@ -621,7 +632,7 @@ let Deferred;
           const target = /** @type {HTMLElement} */(mutation.target);
           // We should be gaurenteed to have a definition because this mutation
           // observer is only observing custom elements observedAttributes
-          const definition = this._definitions.get(target.localName);
+          const definition = getDefinition(this._definitions, target);
           const name = /** @type {!string} */(mutation.attributeName);
           const oldValue = mutation.oldValue;
           const newValue = target.getAttribute(name);
@@ -632,6 +643,21 @@ let Deferred;
           }
         }
       }
+    }
+  }
+
+  /**
+   * @param {!Map<string, !CustomElementDefinition>} definitions
+   * @param {!Node|!HTMLElement|null} node
+   * @return {CustomElementDefinition|null}
+   */
+  function getDefinition(definitions, node) {
+    const name = typeof node['is'] === 'string' ? node['is'] : node.localName;
+    const definition = definitions.get(name);
+    if (definition) {
+      return definition.localName === node.localName || definition.localName === node['is'] ? definition : null;
+    } else {
+      return null;
     }
   }
 
@@ -646,37 +672,42 @@ let Deferred;
   CustomElementRegistry.prototype['_observeRoot'] = CustomElementRegistry.prototype._observeRoot;
   CustomElementRegistry.prototype['_addImport'] = CustomElementRegistry.prototype._addImport;
 
-  // patch window.HTMLElement
-
-  /** @const */
-  const origHTMLElement = window.HTMLElement;
-  CustomElementRegistry.prototype['nativeHTMLElement'] = origHTMLElement;
-  /**
-   * @type {function(new: HTMLElement)}
-   */
-  const newHTMLElement = function HTMLElement() {
-    const customElements = _customElements();
-
-    // If there's an being upgraded, return that
-    if (customElements._newInstance) {
-      const i = customElements._newInstance;
-      customElements._newInstance = null;
-      return i;
-    }
-    if (this.constructor) {
-      // Find the tagname of the constructor and create a new element with it
-      const tagName = customElements._constructors.get(this.constructor);
-      return _createElement(document, tagName, undefined, false);
-    }
-    throw new Error('Unknown constructor. Did you call customElements.define()?');
+  patchElement('HTMLElement')
+  var htmlElementSubclasses = [ 'Button', 'Canvas', 'Data', 'Head', 'Mod', 'TableCell', 'TableCol', 'Anchor', 'Area', 'Base', 'Body', 'BR', 'DataList', 'Details', 'Dialog', 'Div', 'DList', 'Embed', 'FieldSet', 'Form', 'Heading', 'HR', 'Html', 'IFrame', 'Image', 'Input', 'Keygen', 'Label', 'Legend', 'LI', 'Link', 'Map', 'Media', 'Menu', 'MenuItem', 'Meta', 'Meter', 'Object', 'OList', 'OptGroup', 'Option', 'Output', 'Paragraph', 'Param', 'Picture', 'Pre', 'Progress', 'Quote', 'Script', 'Select', 'Slot', 'Source', 'Span', 'Style', 'TableCaption', 'Table', 'TableRow', 'TableSection', 'Template', 'TextArea', 'Time', 'Title', 'Track', 'UList', 'Unknown'];
+  for (let index in htmlElementSubclasses) {
+      patchElement(`HTML${htmlElementSubclasses[Number(index)]}Element`);
   }
-  window.HTMLElement = newHTMLElement;
-  // By setting the patched HTMLElement's prototype property to the native
-  // HTMLElement's prototype we make sure that:
-  //     document.createElement('a') instanceof HTMLElement
-  // works because instanceof uses HTMLElement.prototype, which is on the
-  // ptototype chain of built-in elements.
-  window.HTMLElement.prototype = origHTMLElement.prototype;
+
+  function patchElement(varName) {
+      /** @const */
+      const origHTMLElement = window[varName];
+      if (!origHTMLElement) {
+          return;
+      }
+      CustomElementRegistry.prototype[`native${varName}`] = origHTMLElement;
+      /**
+       * @type {function(new: HTMLElement)}
+       */
+      const newHTMLElement = function() {
+        const customElements = _customElements();
+
+        // If there's an being upgraded, return that
+        if (customElements._newInstance) {
+          const i = customElements._newInstance;
+          customElements._newInstance = null;
+          return i;
+        }
+        if (this.constructor) {
+          // Find the tagname of the constructor and create a new element with it
+          const constructorInfo = customElements._constructors.get(this.constructor);
+          const options = constructorInfo.name !== constructorInfo.localName ? {is: constructorInfo.name} : undefined;
+          return _createElement(document, constructorInfo.localName, options, false);
+        }
+        throw new Error('Unknown constructor. Did you call customElements.define()?');
+      }
+      window[varName] = newHTMLElement;
+      window[varName].prototype = origHTMLElement.prototype;
+  }
 
   // patch doc.createElement
   // TODO(justinfagnani): why is the cast neccessary?
@@ -697,9 +728,19 @@ let Deferred;
    */
   function _createElement(doc, tagName, options, callConstructor) {
     const customElements = _customElements();
+    let isAttr;
+    if (options && options.is) {
+        // We're going to take care of setting the is attribute ourselves
+        isAttr = options.is;
+        delete options.is;
+    }
     const element = options ? _nativeCreateElement.call(doc, tagName, options) :
       _nativeCreateElement.call(doc, tagName);
-    const definition = customElements._definitions.get(tagName.toLowerCase());
+    if (isAttr) {
+        element.setAttribute('is', isAttr);
+        element.is = isAttr;
+    }
+    const definition = getDefinition(customElements._definitions, element);
     if (definition) {
       customElements._upgradeElement(element, definition, callConstructor);
     }
@@ -772,7 +813,7 @@ let Deferred;
 
     // Bail if this wasn't a fully upgraded custom element
     if (element[_upgradedProp] == true) {
-      const definition = _customElements()._definitions.get(element.localName);
+      const definition = getDefinition(_customElements()._definitions, element);
       const observedAttributes = definition.observedAttributes;
       const attributeChangedCallback = definition.attributeChangedCallback;
       if (attributeChangedCallback && observedAttributes.indexOf(name) >= 0) {
