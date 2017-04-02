@@ -3,7 +3,19 @@
 A polyfill for the [custom elements](https://html.spec.whatwg.org/multipage/scripting.html#custom-elements)
 v1 spec.
 
-## Using
+## Download and installation
+
+You can install this polyfill with `npm`, using: 
+```
+npm install @webcomponents/custom-elements --save
+```
+Alternatively, you can grab a copy of the full project by either doing a full
+git clone of this repository, or by downloading one of the
+[releases](https://github.com/webcomponents/custom-elements/releases), or you can
+manually download the compiled `custom-elements.min.js` (and optionally
+`custom-elements.min.js.map`) from the repo directly.
+
+## Use
 
 Include `custom-elements.min.js` at the beginning of your page, *before* any code that
 manipulates the DOM:
