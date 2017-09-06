@@ -17,94 +17,125 @@ let ChildNodeNativeMethods;
  * @param {!ChildNodeNativeMethods} builtIn
  */
 export default function(internals, destination, builtIn) {
-  /**
-   * @param {...(!Node|string)} nodes
-   */
-  destination['before'] = function(...nodes) {
-    // TODO: Fix this for when one of `nodes` is a DocumentFragment!
-    const connectedBefore = /** @type {!Array<!Node>} */ (nodes.filter(node => {
-      // DocumentFragments are not connected and will not be added to the list.
-      return node instanceof Node && Utilities.isConnected(node);
-    }));
+  function patch_before(destination, baseMethod) {
+    Utilities.setPropertyUnchecked(destination, 'before',
+      /**
+       * @param {...(!Node|string)} nodes
+       */
+      function(...nodes) {
+        // TODO: Fix this for when one of `nodes` is a DocumentFragment!
+        const connectedBefore = /** @type {!Array<!Node>} */ (nodes.filter(node => {
+          // DocumentFragments are not connected and will not be added to the list.
+          return node instanceof Node && Utilities.isConnected(node);
+        }));
 
-    builtIn.before.apply(this, nodes);
+        baseMethod.apply(this, nodes);
 
-    for (let i = 0; i < connectedBefore.length; i++) {
-      internals.disconnectTree(connectedBefore[i]);
-    }
-
-    if (Utilities.isConnected(this)) {
-      for (let i = 0; i < nodes.length; i++) {
-        const node = nodes[i];
-        if (node instanceof Element) {
-          internals.connectTree(node);
+        for (let i = 0; i < connectedBefore.length; i++) {
+          internals.disconnectTree(connectedBefore[i]);
         }
-      }
-    }
-  };
 
-  /**
-   * @param {...(!Node|string)} nodes
-   */
-  destination['after'] = function(...nodes) {
-    // TODO: Fix this for when one of `nodes` is a DocumentFragment!
-    const connectedBefore = /** @type {!Array<!Node>} */ (nodes.filter(node => {
-      // DocumentFragments are not connected and will not be added to the list.
-      return node instanceof Node && Utilities.isConnected(node);
-    }));
-
-    builtIn.after.apply(this, nodes);
-
-    for (let i = 0; i < connectedBefore.length; i++) {
-      internals.disconnectTree(connectedBefore[i]);
-    }
-
-    if (Utilities.isConnected(this)) {
-      for (let i = 0; i < nodes.length; i++) {
-        const node = nodes[i];
-        if (node instanceof Element) {
-          internals.connectTree(node);
+        if (Utilities.isConnected(this)) {
+          for (let i = 0; i < nodes.length; i++) {
+            const node = nodes[i];
+            if (node instanceof Element) {
+              internals.connectTree(node);
+            }
+          }
         }
-      }
-    }
-  };
+      });
+  }
 
-  /**
-   * @param {...(!Node|string)} nodes
-   */
-  destination['replaceWith'] = function(...nodes) {
-    // TODO: Fix this for when one of `nodes` is a DocumentFragment!
-    const connectedBefore = /** @type {!Array<!Node>} */ (nodes.filter(node => {
-      // DocumentFragments are not connected and will not be added to the list.
-      return node instanceof Node && Utilities.isConnected(node);
-    }));
+  if (builtIn.before) {
+    patch_before(builtIn.before);
+  }
 
-    const wasConnected = Utilities.isConnected(this);
 
-    builtIn.replaceWith.apply(this, nodes);
+  function patch_after(destination, baseMethod) {
+    Utilities.setPropertyUnchecked(destination, 'after',
+      /**
+       * @param {...(!Node|string)} nodes
+       */
+      function(...nodes) {
+        // TODO: Fix this for when one of `nodes` is a DocumentFragment!
+        const connectedBefore = /** @type {!Array<!Node>} */ (nodes.filter(node => {
+          // DocumentFragments are not connected and will not be added to the list.
+          return node instanceof Node && Utilities.isConnected(node);
+        }));
 
-    for (let i = 0; i < connectedBefore.length; i++) {
-      internals.disconnectTree(connectedBefore[i]);
-    }
+        baseMethod.apply(this, nodes);
 
-    if (wasConnected) {
-      internals.disconnectTree(this);
-      for (let i = 0; i < nodes.length; i++) {
-        const node = nodes[i];
-        if (node instanceof Element) {
-          internals.connectTree(node);
+        for (let i = 0; i < connectedBefore.length; i++) {
+          internals.disconnectTree(connectedBefore[i]);
         }
-      }
-    }
-  };
 
-  destination['remove'] = function() {
-    const wasConnected = Utilities.isConnected(this);
+        if (Utilities.isConnected(this)) {
+          for (let i = 0; i < nodes.length; i++) {
+            const node = nodes[i];
+            if (node instanceof Element) {
+              internals.connectTree(node);
+            }
+          }
+        }
+      });
+  }
 
-    builtIn.remove.call(this);
+  if (builtIn.after) {
+    patch_after(destination, builtIn.after);
+  }
 
-    if (wasConnected) {
-      internals.disconnectTree(this);
-    }
-  };
+
+  function patch_replaceWith(destination, baseMethod) {
+    Utilities.setPropertyUnchecked(destination, 'replaceWith',
+      /**
+       * @param {...(!Node|string)} nodes
+       */
+      function(...nodes) {
+        // TODO: Fix this for when one of `nodes` is a DocumentFragment!
+        const connectedBefore = /** @type {!Array<!Node>} */ (nodes.filter(node => {
+          // DocumentFragments are not connected and will not be added to the list.
+          return node instanceof Node && Utilities.isConnected(node);
+        }));
+
+        const wasConnected = Utilities.isConnected(this);
+
+        baseMethod.apply(this, nodes);
+
+        for (let i = 0; i < connectedBefore.length; i++) {
+          internals.disconnectTree(connectedBefore[i]);
+        }
+
+        if (wasConnected) {
+          internals.disconnectTree(this);
+          for (let i = 0; i < nodes.length; i++) {
+            const node = nodes[i];
+            if (node instanceof Element) {
+              internals.connectTree(node);
+            }
+          }
+        }
+      });
+  }
+
+  if (builtIn.replaceWith) {
+    patch_replaceWith(destination, builtIn.replaceWith);
+  }
+
+
+  function patch_remove(destination, baseMethod) {
+    Utilities.setPropertyUnchecked(destination, 'remove',
+      function() {
+        const wasConnected = Utilities.isConnected(this);
+
+        builtIn.remove.call(this);
+
+        if (wasConnected) {
+          internals.disconnectTree(this);
+        }
+      });
+  }
+
+  if (builtIn.remove) {
+    patch_remove(destination, builtIn.remove);
+  }
 };
