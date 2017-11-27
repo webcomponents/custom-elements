@@ -1,7 +1,7 @@
 {
   "name": "custom-elements",
   "main": "custom-elements.min.js",
-  "homepage": "http://webcomponents.org",
+  "homepage": "https://webcomponents.org/polyfills",
   "authors": [
     "The Polymer Authors"
   ],
