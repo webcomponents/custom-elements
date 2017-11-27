@@ -13,7 +13,15 @@
     "webcomponents"
   ],
   "license": "BSD-3-Clause",
-  "ignore": [],
+  "ignore": [
+    "**/.*",
+    "node_modules",
+    "bower_components",
+    "test",
+    "tests",
+    "CONTRIBUTING.md",
+    "DEVELOPING.md"
+  ],
   "devDependencies": {
     "web-component-tester": "^6.0.0",
     "webcomponents-platform": "webcomponents/webcomponents-platform#^1.0.0",
