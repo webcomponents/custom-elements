@@ -20,7 +20,7 @@
     "build": "gulp",
     "test": "wct"
   },
-  "homepage": "http://webcomponents.org",
+  "homepage": "https://webcomponents.org/polyfills",
   "devDependencies": {
     "@webcomponents/html-imports": "^1.0.0",
     "@webcomponents/template": "^1.0.0",
