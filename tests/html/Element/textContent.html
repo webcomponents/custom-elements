@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head>
+<title>Element#textContent</title>
+<script>
+  (window.customElements = window.customElements || {}).forcePolyfill = true;
+</script>
+<script src="../../../../es6-promise/dist/es6-promise.auto.min.js"></script>
+<script src="../../../../web-component-tester/browser.js"></script>
+<script src="../../../custom-elements.min.js"></script>
+</head>
+<body>
+<script>
+function generateLocalName() {
+  return 'test-element-' + Math.random().toString(32).substring(2);
+}
+
+suite('Setting `textContent`.', function() {
+  let localName;
+
+  setup(function() {
+    localName = generateLocalName();
+  });
+
+  test('setting textContent to null should set it to the empty string', function() {
+    element = document.createElement(localName);
+    element.textContent = null;
+    assert.equal(element.textContent, '');
+  });
+
+  test('setting textContent to undefined should set it to the empty string', function() {
+    element = document.createElement(localName);
+    element.textContent = undefined;
+    assert.equal(element.textContent, '');
+  });
+});
+</script>
+</body>
+</html>
