@@ -170,6 +170,9 @@ export default function(internals) {
       configurable: true,
       get: baseDescriptor.get,
       set: /** @this {Node} */ function(assignedValue) {
+        if (typeof assignedValue === 'undefined' || assignedValue === null) {
+          assignedValue = '';
+        }
         // If this is a text node then there are no nodes to disconnect.
         if (this.nodeType === Node.TEXT_NODE) {
           baseDescriptor.set.call(this, assignedValue);
