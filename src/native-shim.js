@@ -117,8 +117,6 @@
   window.HTMLElement.prototype = NativeHTMLElement.prototype;
 
   const define = (tagname, elementClass) => {
-    const elementProto = elementClass.prototype;
-
     const elementClassString = elementClass.toString();
 
     // Native ES6 class?
@@ -129,6 +127,7 @@
       return;
     }
 
+    const elementProto = elementClass.prototype;
     const StandInElement = class extends NativeHTMLElement {
       constructor() {
         // Call the native HTMLElement constructor, this gives us the
