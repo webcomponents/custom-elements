@@ -64,7 +64,7 @@
   // Do nothing if `customElements` does not exist.
   if (!window.customElements) return;
 
-  const NativeHTMLElement = window.HTMLElement;
+  const NativeHTMLElement = window.NativeHTMLElement = window.HTMLElement;
   const nativeDefine = window.customElements.define;
   const nativeGet = window.customElements.get;
 
@@ -117,6 +117,16 @@
   window.HTMLElement.prototype = NativeHTMLElement.prototype;
 
   const define = (tagname, elementClass) => {
+    const elementClassString = elementClass.toString();
+
+    // Native ES6 class?
+    if (elementClassString.search(/^class\s/) === 0) {
+      // Modify the class to work with this shim.
+      let modifiedElementClass = (eval('() => { return ' + elementClassString.replace(/HTMLElement/g, 'NativeHTMLElement') + '}'))();
+      nativeDefine.call(window.customElements, tagname, modifiedElementClass);
+      return;
+    }
+
     const elementProto = elementClass.prototype;
     const StandInElement = class extends NativeHTMLElement {
       constructor() {
