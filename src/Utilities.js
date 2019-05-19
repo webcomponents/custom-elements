@@ -24,9 +24,10 @@ const reservedTagList = new Set([
  * @returns {boolean}
  */
 export function isValidCustomElementName(localName) {
-  const reserved = reservedTagList.has(localName);
-  const validForm = /^[a-z][.0-9_a-z]*-[\-.0-9_a-z]*$/.test(localName);
-  return !reserved && validForm;
+  return !reservedTagList.has(localName) &&
+    localName.indexOf("-") !== -1 &&
+    /^[a-z]/.test(localName) &&
+    !/[A-Z]/.test(localName);
 }
 
 // Note, IE11 doesn't have `document.contains`.
